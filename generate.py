@@ -80,27 +80,58 @@ def parse_listing(fs):
 
     return str + '\\end{lstlisting} \\normalsize\n'
 
-r_image       = re.compile(r'^\!')
-r_image_full  = re.compile(r'^\!\((.*)\)')
-r_image_row   = re.compile(r'^\!\[h=(.*?)\]\((.*)\)')
+r_image_opt   = re.compile(r'\s*?\!\[(.*?)\]\((.*)\)')
 
-image_full_template = '\\begin{{center}}\\includegraphics[width={0}\\textwidth]{{{1}}}\\end{{center}}\n'
-image_row = '\\includegraphics[height={0}\\textheight]{{{1}}}'
+def image_str(fn, opts, col_size):
+    options = []
+    if 'w' in opts.keys(): options.append('width={0}\\textwidth'.format(opts['w']))
+    if 'h' in opts.keys(): options.append('height={0}\\textheight'.format(opts['h']))
+    if len(options)==0:
+        options.append('width=1.0\\textwidth')
+    return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), fn)
+
+class image_grid:
+    def __init__(self, cols):
+        self.col_size = 1./float(cols)
+        self.cols = cols
+        self.idx = 0
+        self.str = '\\begin{center}\n'
+
+    def add_image(self, fn, opts):
+        col_idx = self.idx%self.cols
+        if col_idx == 0:
+            self.str += '\\begin{columns}[c]\n'
+        self.str += '\\column{{{0}\\textwidth}}\n\\centering\n'.format(self.col_size)
+        self.str += image_str(fn, opts, self.col_size) + '\n'
+        if col_idx == self.cols-1:
+            self.str += '\\end{columns}\n'
+        self.idx += 1
+
+    def to_str(self):
+        return self.str + '\\end{center}\n'
+
+
+def parse_opts(str):
+    if str=='': return {}
+    lopts = [tuple(x.split('=')) for x in str.split(',')]
+    return {key.strip(): value.strip() for (key, value) in lopts}
 
 def parse_image(fs):
     line = fs.read()
     str = ''
-    m_f = r_image_full.match(line)
-    m_g = r_image_row.match(line)
-    if m_f:
-        str += image_full_template.format('0.95', m_f.group(1))
-    elif m_g:
-        str += '\\begin{center} '
+    m_g = r_image_opt.match(line)
+    if m_g:
+        str += ''
+        # parse options given inside []
+        opts = parse_opts(m_g.group(1))
+        # determine the filenames given inside ()
         fns = m_g.group(2).split(',')
-        str_lst = []
-        for fn,i in zip(fns,range(len(fns))):
-            str_lst.append( image_row.format(m_g.group(1), fn.strip()) )
-        str += '\\hspace{2cm} '.join(str_lst) + ' \\hspace{2cm} \\end{center}\n' # TODO: this formatting has to be improved
+
+        cols = int(opts['c']) if 'c' in opts.keys() else len(fns)
+        ig = image_grid(cols)
+        for fn in fns:
+            ig.add_image(fn.strip(), opts)
+        str += ig.to_str()
     else:
         print('WARNING image line could not be matched: ', line)
 
@@ -126,7 +157,7 @@ def parse_block(fs):
         elif r_listing.match(line):
             str += parse_listing(fs)
         # image
-        elif r_image.match(line):
+        elif r_image_opt.match(line):
             str += parse_image(fs)
         # regular text
         else: 
