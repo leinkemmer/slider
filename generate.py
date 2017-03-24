@@ -137,13 +137,27 @@ def parse_image(fs):
 
     return str
 
+r_ref = re.compile('^\\\\ref:(.*)')
 
+def parse_ref(fs):
+    lst = []
+    while not fs.eof():
+        line = fs.peek()
+        print('---- ',line)
+        m = r_ref.match(line)
+        if m:
+            fs.read()
+            lst.append(m.group(1))
+        else:
+            break
+    return '\\references{' + '\\newline\n'.join(lst) + '}'
 
 block_template = '\\np\n{}'
 
 def parse_block(fs):
     print(indent('starting block'))
     str = '';
+    is_ref = False
     while not fs.eof():
         line = fs.peek()
         # if empty line return from block
@@ -159,16 +173,16 @@ def parse_block(fs):
         # image
         elif r_image_opt.match(line):
             str += parse_image(fs)
+        # reference
+        elif r_ref.match(line):
+            str += parse_ref(fs)
+            is_ref = True
         # regular text
         else: 
-            # insert a linebreak if the last line was a regular text string as well
-            if len(str) != 0 and not str.endswith('\n'):
-                str += '\\linebreak \n' + parse_text(fs)
-            else:
-                str += parse_text(fs)
+            str += parse_text(fs) + '\n'
 
     if not str.endswith('\n'): str += '\n'
-    return block_template.format(format_text(str))
+    return block_template.format(format_text(str)), is_ref
 
 
 frame_template = '\n\\begin{{frame}}[fragile]{{{0}}}\n{1}\n\\end{{frame}}\n'
@@ -184,11 +198,15 @@ def parse_slide(fs, title):
 
         # if not empty we start a new block
         if line.strip() != '':
-            str += parse_block(fs)
+            _str,is_ref = parse_block(fs)
+            str += _str
         else:
             fs.read()
 
-    return frame_template.format(title, indent(str + '\\np'))
+    if is_ref:
+        return frame_template.format(title, indent(str))
+    else:
+        return frame_template.format(title, indent(str + '\\np'))
 
 def replace_file_ext(fn, extension):
     from os.path import splitext
