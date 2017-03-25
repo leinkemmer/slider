@@ -5,11 +5,18 @@
 import re
 import sys
 
+r_comment = r'(?<!\\)(?:\\\\)*%'
+
+def remove_comments(s):
+    return re.split(r_comment, s)[0]
+
+
 class IStream:
     def __init__(self, file_name):
         with open(file_name, 'r') as fs:
             content = fs.read()
-        self.lines = content.split('\n')
+        lines = content.split('\n')
+        self.lines = list(map(remove_comments, lines))
         self.index = 0
 
     def peek(self):
