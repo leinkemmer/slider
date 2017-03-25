@@ -4,6 +4,7 @@
 
 import re
 import sys
+from enum import Enum
 
 r_comment = r'(?<!\\)(?:\\\\)*%'
 
@@ -159,12 +160,32 @@ def parse_ref(fs):
             break
     return '\\references{' + '\\newline\n'.join(lst) + '}'
 
+r_column = re.compile(r'(\\col)\[(.*?)\]|(\\endcol)')
+
+class ColumnState(Enum):
+    INACTIVE=1
+    ACTIVE=2
+
+def parse_column(fs, state):
+    print('here')
+    m = r_column.match(fs.read().strip())
+    if m.group(1) == '\\col':
+        width = m.group(2)
+        if state == ColumnState.INACTIVE:
+            return '\\begin{columns}[onlytextwidth]\n\\begin{column}{' + width + '\\textwidth}', ColumnState.ACTIVE
+        else:
+            return '\\end{column}\n\\begin{column}{' + width + '\\textwidth}', ColumnState.ACTIVE
+    elif m.group(0) == '\\endcol':
+        return '\\end{column}\n\\end{columns}', ColumnState.INACTIVE
+
+
 block_template = '\\np\n{}'
 
 def parse_block(fs):
     print(indent('starting block'))
     str = '';
     is_ref = False
+    column_state = ColumnState.INACTIVE
     while not fs.eof():
         line = fs.peek()
         # if empty line return from block
@@ -184,6 +205,11 @@ def parse_block(fs):
         elif r_ref.match(line):
             str += parse_ref(fs)
             is_ref = True
+        # column layout
+        elif r_column.match(line.strip()):
+            _str,column_state = parse_column(fs, column_state)
+            print(_str, column_state)
+            str += _str
         # regular text
         else: 
             str += parse_text(fs) + '\n'
