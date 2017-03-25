@@ -17,7 +17,13 @@ class IStream:
         with open(file_name, 'r') as fs:
             content = fs.read()
         lines = content.split('\n')
-        self.lines = list(map(remove_comments, lines))
+        self.lines = []
+        for line in lines:
+            line_nc = remove_comments(line)
+            if len(line_nc.strip()) != 0 or len(line.strip())==0:
+                self.lines.append(line_nc)
+        # self.lines = list(map(remove_comments, lines))
+        # self.lines = list(filter(lambda x: x.strip()!=''
         self.index = 0
 
     def peek(self):
