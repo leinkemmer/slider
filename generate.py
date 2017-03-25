@@ -215,6 +215,7 @@ def parse_slide(fs, title):
     else:
         return frame_template.format(title, indent(str + '\\np'))
 
+
 def replace_file_ext(fn, extension):
     from os.path import splitext
     return splitext(fn)[0]+'.' + extension
@@ -226,9 +227,15 @@ if len(sys.argv) != 2:
 fn_input  = sys.argv[1]
 fn_output = replace_file_ext(fn_input, 'tex')
 
-metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':''}
+def prepare_jointwork(s):
+    if len(s)==0:
+        return s
+    else:
+        return '\\\\\n\\vspace{{0.5cm}}{0}'.format(s)
 
-r_meta  = re.compile(r'^(title|author|institution|workshop)\s(.*)')
+metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':'', 'jointwork':''}
+
+r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:)\s(.*)')
 r_slide = re.compile('##\s*(.*)')
 
 fs = IStream(fn_input)
@@ -240,9 +247,10 @@ with open(fn_output, 'w') as fs_out:
         m_slide = r_slide.match(line)
         if m_meta:
             fs.read()
-            if m_meta.group(1) in metadata.keys():
-                metadata[m_meta.group(1)] = m_meta.group(2)
-                print('added haeder entry: ', m_meta.group(1))
+            key = m_meta.group(1)[0:-1]
+            if key in metadata.keys():
+                metadata[key] = m_meta.group(2)
+                print('added header entry: ', m_meta.group(1))
             else:
                 print('WARNING unknown header key: ', m_meta.group(1))
 
@@ -252,8 +260,9 @@ with open(fn_output, 'w') as fs_out:
             break
         else:
             print('WARNING ignoring non empty line in header: ', line)
+            fs.read()
 
-    header = open('template.tex').read().format(metadata["title"], metadata["author"], metadata["institution"], metadata["workshop"])
+    header = open('template.tex').read().format(metadata["title"], metadata["author"], metadata["institution"], metadata["workshop"], prepare_jointwork(metadata["jointwork"]))
     fs_out.write(header)
 
     # process the slides
