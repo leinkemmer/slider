@@ -11,6 +11,17 @@ r_comment = r'(?<!\\)(?:\\\\)*%'
 def remove_comments(s):
     return re.split(r_comment, s)[0]
 
+def starts_verbatim(str):
+    if r_listing.match(str):
+        return True
+    else:
+        return False
+
+def ends_verbatim(str):
+    if r_end.match(str):
+        return True
+    else:
+        return False
 
 class IStream:
     def __init__(self, file_name):
@@ -18,8 +29,15 @@ class IStream:
             content = fs.read()
         lines = content.split('\n')
         self.lines = []
+        inside_verbatim = False
         for line in lines:
-            line_nc = remove_comments(line)
+            # comments are only removed if we are inside a verbatim section.
+            # at the moment this is only the case for listings.
+            if ends_verbatim(line):
+                inside_verbatim = False
+            line_nc = remove_comments(line) if not inside_verbatim else line
+            if starts_verbatim(line):
+                inside_verbatim = True
             if len(line_nc.strip()) != 0 or len(line.strip())==0:
                 self.lines.append(line_nc)
         self.index = 0
@@ -75,20 +93,19 @@ def parse_itemize(fs):
 
     return str + '\\end{itemize}\n'
 
-
-r_listing = re.compile(r'^(\s\s\s\s|\t)(.*)')
+r_listing = re.compile('^\\\\code(.*)')
+r_end     = re.compile('^\\\\endcode(.*)')
 
 def parse_listing(fs):
     print(indent('starting listing'))
     str = '\\footnotesize \\begin{lstlisting}\n'
+    fs.read() # discard the \code line which starts the listing
     while not fs.eof():
-        line = fs.peek()
-        m = r_listing.match(line)
-        if m:
-            fs.read()
-            str += m.group(2) + '\n'
-        else:
+        line = fs.read()
+        if r_end.match(line):
             break
+        else:
+            str += line + '\n'
 
     return str + '\\end{lstlisting} \\normalsize\n'
 
@@ -198,25 +215,25 @@ def parse_block(fs):
             break
         # bullet points
         elif r_itemize.match(line):
-            str += parse_itemize(fs)
+            str += indent(parse_itemize(fs))
         # program listings (code)
         elif r_listing.match(line):
             str += parse_listing(fs)
         # image
         elif r_image_opt.match(line):
-            str += parse_image(fs)
+            str += indent(parse_image(fs))
         # reference
         elif r_ref.match(line):
-            str += parse_ref(fs)
+            str += indent(parse_ref(fs))
             is_ref = True
         # column layout
         elif r_column.match(line.strip()):
             _str,column_state = parse_column(fs, column_state)
             print(_str, column_state)
-            str += _str
+            str += indent(_str)
         # regular text
         else: 
-            str += parse_text(fs) + '\n'
+            str += indent(parse_text(fs)) + '\n'
 
     if not str.endswith('\n'): str += '\n'
     return block_template.format(format_text(str)), is_ref
@@ -242,9 +259,9 @@ def parse_slide(fs, title):
             fs.read()
 
     if is_ref:
-        return frame_template.format(title, indent(str))
+        return frame_template.format(title, str)
     else:
-        return frame_template.format(title, indent(str + '\\np'))
+        return frame_template.format(title, str + indent('\\np'))
 
 
 def replace_file_ext(fn, extension):
