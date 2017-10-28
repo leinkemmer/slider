@@ -1,0 +1,6 @@
+*.md
+*.tex
+*.pdf
+slider.egg-info
+dist
+build

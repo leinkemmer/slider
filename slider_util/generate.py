@@ -3,7 +3,7 @@
 """
 
 import re
-import sys
+import sys, os
 from enum import Enum
 
 r_comment = r'(?<!\\)(?:\\\\)*%'
@@ -188,7 +188,6 @@ class ColumnState(Enum):
     ACTIVE=2
 
 def parse_column(fs, state):
-    print('here')
     m = r_column.match(fs.read().strip())
     if m.group(1) == '\\col':
         width = m.group(2)
@@ -229,7 +228,6 @@ def parse_block(fs):
         # column layout
         elif r_column.match(line.strip()):
             _str,column_state = parse_column(fs, column_state)
-            print(_str, column_state)
             str += indent(_str)
         # regular text
         else: 
@@ -268,12 +266,6 @@ def replace_file_ext(fn, extension):
     from os.path import splitext
     return splitext(fn)[0]+'.' + extension
 
-if len(sys.argv) != 2:
-    print('ERROR: exactly one argument (the input file) is allowed')
-    sys.exit(1)
-
-fn_input  = sys.argv[1]
-fn_output = replace_file_ext(fn_input, 'tex')
 
 def prepare_jointwork(s):
     if len(s)==0:
@@ -286,45 +278,63 @@ metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'worksho
 r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:)\s(.*)')
 r_slide = re.compile('##\s*(.*)')
 
-fs = IStream(fn_input)
-with open(fn_output, 'w') as fs_out:
-    # look for metadata at the beginning of the file
-    while not fs.eof():
-        line = fs.peek()
-        m_meta  = r_meta.match(line)
-        m_slide = r_slide.match(line)
-        if m_meta:
-            fs.read()
-            key = m_meta.group(1)[0:-1]
-            if key in metadata.keys():
-                metadata[key] = m_meta.group(2)
-                print('added header entry: ', m_meta.group(1))
+def run(fn_input, fn_output, graphic_path=''):
+    fs = IStream(fn_input)
+    with open(fn_output, 'w') as fs_out:
+        # look for metadata at the beginning of the file
+        while not fs.eof():
+            line = fs.peek()
+            m_meta  = r_meta.match(line)
+            m_slide = r_slide.match(line)
+            if m_meta:
+                fs.read()
+                key = m_meta.group(1)[0:-1]
+                if key in metadata.keys():
+                    metadata[key] = m_meta.group(2)
+                    print('added header entry: ', m_meta.group(1))
+                else:
+                    print('WARNING unknown header key: ', m_meta.group(1))
+
+            elif line.strip() == '':
+                fs.read() # ignore empty lines
+            elif m_slide:
+                break
             else:
-                print('WARNING unknown header key: ', m_meta.group(1))
+                print('WARNING ignoring non empty line in header: ', line)
+                fs.read()
 
-        elif line.strip() == '':
-            fs.read() # ignore empty lines
-        elif m_slide:
-            break
+        if os.path.isfile('template.tex'):
+            template_file = 'template.tex'
         else:
-            print('WARNING ignoring non empty line in header: ', line)
-            fs.read()
+            template_file = os.path.join(os.path.dirname(os.path.realpath(__file__)),'template.tex')
+        header = open(template_file).read().format(metadata["title"], metadata["author"], metadata["institution"], metadata["workshop"], prepare_jointwork(metadata["jointwork"]))
+        if graphic_path == '':
+            header = header.replace('____GRAPHICPATH____', '')
+        else:
+            header = header.replace('____GRAPHICPATH____', '\\graphicspath{{' + graphic_path + '/}}')
+        fs_out.write(header)
 
-    header = open('template.tex').read().format(metadata["title"], metadata["author"], metadata["institution"], metadata["workshop"], prepare_jointwork(metadata["jointwork"]))
-    fs_out.write(header)
+        # process the slides
+        while not fs.eof():
+            line = fs.peek()
+            m_slide = r_slide.match(line)
+            if m_slide:
+                fs.read()
+                fs_out.write( parse_slide(fs, m_slide.group(1)) )
+            elif line.strip() != '':
+                fs.read()
+                print('WARNING ignoring non empty line: ', line)
+            else: # empty string
+                fs.read()
 
-    # process the slides
-    while not fs.eof():
-        line = fs.peek()
-        m_slide = r_slide.match(line)
-        if m_slide:
-            fs.read()
-            fs_out.write( parse_slide(fs, m_slide.group(1)) )
-        elif line.strip() != '':
-            fs.read()
-            print('WARNING ignoring non empty line: ', line)
-        else: # empty string
-            fs.read()
+        fs_out.write('\n\\end{document}')
 
-    fs_out.write('\n\\end{document}')
 
+
+if len(sys.argv) != 2:
+    print('ERROR: exactly one argument (the input file) is allowed')
+    sys.exit(1)
+
+fn_input = sys.argv[1]
+fn_output = replace_file_ext(fn_input, 'tex')
+run(fn_input, fn_output)
