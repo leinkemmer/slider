@@ -1,5 +1,5 @@
 """
-    A simple slide generation tool with a markdown like syntax. This program generates a .tex file that can be build using Latex beamer (requires the beamerthemeeinkemmer.sty).
+A simple slide generation tool with a markdown like syntax. This program generates a .tex file that can be build using Latex beamer (requires the beamerthemeeinkemmer.sty).
 """
 
 import re
