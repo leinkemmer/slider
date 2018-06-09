@@ -111,13 +111,19 @@ def parse_listing(fs):
 
 r_image_opt   = re.compile(r'\s*?\!\[(.*?)\]\((.*)\)')
 
+def escape_fn(fn):
+    # The graphicx package is not able to interpret filenames such as test.a.pdf.
+    # Instead one has to use {test.a}.pdf.
+    name, ext = os.path.splitext(fn)
+    return '{{{0}}}{1}'.format(name,ext)
+
 def image_str(fn, opts, col_size):
     options = []
     if 'w' in opts.keys(): options.append('width={0}\\textwidth'.format(opts['w']))
     if 'h' in opts.keys(): options.append('height={0}\\textheight'.format(opts['h']))
     if len(options)==0:
         options.append('width=1.0\\textwidth')
-    return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), fn)
+    return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), escape_fn(fn))
 
 class image_grid:
     def __init__(self, cols):
