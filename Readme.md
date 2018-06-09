@@ -29,6 +29,7 @@ The source file starts with providing information for the title slide (all entri
     institution: University of Innsbruck
     workshop:    Some fancy conference
     jointwork:   people that should be acknowledge
+    preamble:    will be inserted into the preamble of the LaTeX document (for usepackage, ...)
 
 Then each slide looks like
 
@@ -76,3 +77,5 @@ Different elements (text, images, ...) can be put side by side using the column 
 **References:** A line starting with '\\ref: Some fancy reference' adds a reference block. Multiple references are put on separate lines.
 
 **Colors:** The LaTex commands \\re (red), \\bl (blue), \\gr (green), \\ora (orange), and \\vi (violet) are defined. They should correspond to colors that are legible even on bad projectors. 
+
+**Comments:** Lines starting with % are treated as comments.
