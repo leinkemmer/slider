@@ -123,7 +123,23 @@ def image_str(fn, opts, col_size):
     if 'h' in opts.keys(): options.append('height={0}\\textheight'.format(opts['h']))
     if len(options)==0:
         options.append('width=1.0\\textwidth')
-    return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), escape_fn(fn))
+
+    # A bounding box specifier in front of the filename in the form [x1,x2,y1,y2] is
+    # parsed here.
+    bb=''
+    print('FN: ', fn)
+    if fn[0]=='[':
+        closing_idx = fn.find(']')
+        str_bb = fn[1:closing_idx]
+        print('HERE: ', fn, str_bb, str_bb.split(' '))
+        fn = fn[(closing_idx+1):]
+        bb = 'bb={{{0}cm {2}cm {1}cm {3}cm}},clip'.format(*str_bb.split(' '))
+        print(fn, "--", bb)
+
+    if bb=='':
+        return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), escape_fn(fn))
+    else:
+        return '\\includegraphics[{0},{1}]{{{2}}}'.format(','.join(options), bb, escape_fn(fn))
 
 class image_grid:
     def __init__(self, cols):

@@ -68,7 +68,7 @@ Different elements (text, images, ...) can be put side by side using the column 
 
 **Enumeration:**  All lines which start with \* form an enumeration (as in Markdown).
 
-**Images:** The command ![](image.png) inserts an image. Multiple images can be put side by side by using \!\[\]\(image1.png,image2.pdf,image3.pdf\). The width or the height of the image (as fraction of the total width/height) can be specified by using ![w=0.5](image.png) and ![h=0.3](image.png), respectively.
+**Images:** The command ![](image.png) inserts an image. Multiple images can be put side by side by using \!\[\]\(image1.png,image2.pdf,image3.pdf\). The width or the height of the image (as fraction of the total width/height) can be specified by using ![w=0.5](image.png) and ![h=0.3](image.png), respectively. A specific part of the image can be selected by specifying a file name of the form '\[left right lower upper\]test.pdf'. Coordinates start at the lower left and units of cm are used.
 
 **Code:** A line starting with \\\\code starts a code block that ends once a line starting with \\\\endcode is encountered.
 
