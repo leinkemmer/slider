@@ -75,4 +75,4 @@ Different elements (text, images, ...) can be put side by side using the column 
 
 **References:** A line starting with '\\ref: Some fancy reference' adds a reference block. Multiple references are put on separate lines.
 
-**Colors:** The LaTex commands \\re (red), \\bl (blue), \\gr (green), \\ora (orange), and \\vi (violet) are defined. The should correspond to colors that are legible even on bad projectors. 
+**Colors:** The LaTex commands \\re (red), \\bl (blue), \\gr (green), \\ora (orange), and \\vi (violet) are defined. They should correspond to colors that are legible even on bad projectors. 
