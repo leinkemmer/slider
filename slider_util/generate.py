@@ -133,13 +133,14 @@ def image_str(fn, opts, col_size):
         str_bb = fn[1:closing_idx]
         print('HERE: ', fn, str_bb, str_bb.split(' '))
         fn = fn[(closing_idx+1):]
-        bb = 'bb={{{0}cm {2}cm {1}cm {3}cm}},clip'.format(*str_bb.split(' '))
+        bb = ',bb={{{0}cm {2}cm {1}cm {3}cm}},clip'.format(*str_bb.split(' '))
         print(fn, "--", bb)
 
-    if bb=='':
-        return '\\includegraphics[{0}]{{{1}}}'.format(','.join(options), escape_fn(fn))
+    print('opts: ', opts)
+    if 'box' in opts.keys():
+        return '\\fbox{{ \\includegraphics[{0}{1}]{{{2}}} }}'.format(','.join(options), bb, escape_fn(fn))
     else:
-        return '\\includegraphics[{0},{1}]{{{2}}}'.format(','.join(options), bb, escape_fn(fn))
+        return '\\includegraphics[{0}{1}]{{{2}}}'.format(','.join(options), bb, escape_fn(fn))
 
 class image_grid:
     def __init__(self, cols):
@@ -163,8 +164,14 @@ class image_grid:
 
 
 def parse_opts(str):
+    def split(x):
+        if '=' in x:
+            return tuple(x.split('='))
+        else:
+            return (x,'')
+
     if str=='': return {}
-    lopts = [tuple(x.split('=')) for x in str.split(',')]
+    lopts = [split(x) for x in str.split(',')]
     return {key.strip(): value.strip() for (key, value) in lopts}
 
 def parse_image(fs):
