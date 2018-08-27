@@ -10,7 +10,7 @@ Slider is a program to generate presentations (in the pdf format) from source fi
 
 Install slider using
 
-    git clone TODO
+    git clone https://bitbucket.org/leinkemmer/slider
     cd slider
     sudo python3 setup.py install
 
