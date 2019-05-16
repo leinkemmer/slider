@@ -93,13 +93,14 @@ def parse_itemize(fs):
 
     return str + '\\end{itemize}\n'
 
-r_listing = re.compile('^\\\\code(.*)')
+r_listing = re.compile('^\\\\code(\[(.*?)\])?(.*)')
 r_end     = re.compile('^\\\\endcode(.*)')
 
 def parse_listing(fs):
     print(indent('starting listing'))
-    str = '\\footnotesize \\begin{lstlisting}\n'
-    fs.read() # discard the \code line which starts the listing
+    m = r_listing.match(fs.read().strip())
+    lang = 'cpp' if m.group(2)==None else m.group(2)
+    str = '\\begin{{minted}}[fontsize=\\small]{{{}}}\n'.format(lang)
     while not fs.eof():
         line = fs.read()
         if r_end.match(line):
@@ -107,7 +108,7 @@ def parse_listing(fs):
         else:
             str += line + '\n'
 
-    return str + '\\end{lstlisting} \\normalsize\n'
+    return str + '\\end{minted}\n'
 
 r_image_opt   = re.compile(r'\s*?\!\[(.*?)\]\((.*)\)')
 
