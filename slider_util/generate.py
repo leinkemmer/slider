@@ -276,7 +276,7 @@ def parse_slide(fs, title):
     while not fs.eof():
         line = fs.peek()
         # if new slide starts return from function
-        if r_slide.match(line):
+        if r_slide.match(line) or r_section.match(line):
             break
 
         # if not empty we start a new block
@@ -307,6 +307,15 @@ metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'worksho
 
 r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:|preamble:)\s(.*)')
 r_slide = re.compile('##\s*(.*)')
+r_section = re.compile('#\s*(.*)')
+
+section_slide="""\\begin{{frame}}
+\\Large
+\\color{{darkred}}
+{}
+\\vskip-8pt
+\\noindent\\makebox[\\linewidth]{{\\rule{{\\textwidth}}{{1pt}}}}
+\end{{frame}}"""
 
 def run(fn_input, fn_output, graphic_path=''):
     fs = IStream(fn_input)
@@ -316,6 +325,7 @@ def run(fn_input, fn_output, graphic_path=''):
             line = fs.peek()
             m_meta  = r_meta.match(line)
             m_slide = r_slide.match(line)
+            m_section = r_section.match(line)
             if m_meta:
                 fs.read()
                 key = m_meta.group(1)[0:-1]
@@ -327,7 +337,7 @@ def run(fn_input, fn_output, graphic_path=''):
 
             elif line.strip() == '':
                 fs.read() # ignore empty lines
-            elif m_slide:
+            elif m_slide or m_section:
                 break
             else:
                 print('WARNING ignoring non empty line in header: ', line)
@@ -349,9 +359,13 @@ def run(fn_input, fn_output, graphic_path=''):
         while not fs.eof():
             line = fs.peek()
             m_slide = r_slide.match(line)
+            m_section = r_section.match(line)
             if m_slide:
                 fs.read()
                 fs_out.write( parse_slide(fs, m_slide.group(1)) )
+            elif m_section:
+                fs.read()
+                fs_out.write(section_slide.format(m_section.group(1)))
             elif line.strip() != '':
                 fs.read()
                 print('WARNING ignoring non empty line: ', line)

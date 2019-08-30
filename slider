@@ -30,6 +30,6 @@ fn_output = replace_file_ext(fn_input, 'tex')
 run(fn_input, fn_output, getcwd())
 copy(fn_output, getcwd())
 
-system('cd {0}; pdflatex --shell-escape {1}'.format(temp_path, fn_output))
+system('cd {0}; pdflatex --shell-escape --enable-pipes {1}'.format(temp_path, fn_output))
 copy(replace_file_ext(fn_output,'pdf'), getcwd())
 
