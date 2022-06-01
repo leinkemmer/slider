@@ -303,9 +303,9 @@ def prepare_jointwork(s):
     else:
         return '\\\\\n\\vspace{{0.5cm}}{0}'.format(s)
 
-metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':'', 'jointwork':'', 'preamble':''}
+metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':'', 'jointwork':'', 'preamble':'', 'aspect':'169'}
 
-r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:|preamble:)\s(.*)')
+r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:|preamble:|aspect:)\s(.*)')
 r_slide = re.compile('##\s*(.*)')
 r_section = re.compile('#\s*(.*)')
 
@@ -353,6 +353,7 @@ def run(fn_input, fn_output, graphic_path=''):
         else:
             header = header.replace('____GRAPHICPATH____', '\\graphicspath{{' + graphic_path + '/}}')
         header = header.replace('____PREAMBLE____', metadata["preamble"])
+        header = header.replace('____ASPECTRATIO____', metadata["aspect"])
         fs_out.write(header)
 
         # process the slides
