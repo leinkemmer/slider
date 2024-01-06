@@ -244,7 +244,7 @@ def parse_block(fs):
             break
         # bullet points
         elif r_itemize.match(line):
-            str += indent(parse_itemize(fs))
+            str += format_text(indent(parse_itemize(fs)))
         # program listings (code)
         elif r_listing.match(line):
             str += parse_listing(fs)
@@ -253,18 +253,18 @@ def parse_block(fs):
             str += indent(parse_image(fs))
         # reference
         elif r_ref.match(line):
-            str += indent(parse_ref(fs))
+            str += format_text(indent(parse_ref(fs)))
             is_ref = True
         # column layout
         elif r_column.match(line.strip()):
             _str,column_state = parse_column(fs, column_state)
-            str += indent(_str)
+            str += format_text(indent(_str))
         # regular text
         else: 
-            str += indent(parse_text(fs)) + '\n'
+            str += format_text(indent(parse_text(fs)) + '\n')
 
     if not str.endswith('\n'): str += '\n'
-    return block_template.format(format_text(str)), is_ref
+    return block_template.format(str), is_ref
 
 
 frame_template = '\n\\begin{{frame}}[fragile]{{{0}}}\n{1}\n\\end{{frame}}\n'
