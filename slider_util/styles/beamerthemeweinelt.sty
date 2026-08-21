@@ -1,0 +1,372 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeweinelt}[2026/08/19]
+\mode<presentation>
+\RequirePackage{etoolbox}
+\DeclareOptionBeamer{locale}{\def\beameropts@option@locale{#1}}
+\ExecuteOptionsBeamer{locale={%
+  \@ifundefined{languagename}{english}{\languagename}}}
+\DeclareOptionBeamer{workplace}{\def\beameropts@option@workplace{#1}}
+\ExecuteOptionsBeamer{workplace=mu}
+\newif\ifbeameropts@option@fonts
+\newif\ifbeameropts@option@scaling
+\def\beameropts@temp@option@fonts@none{none}
+\def\beameropts@temp@option@fonts@basic{basic}
+\def\beameropts@temp@option@fonts@scaled{scaled}
+\DeclareOptionBeamer{fonts}{%
+  \def\beameropts@temp@option@arg{#1}%
+  \ifx\beameropts@temp@option@arg\beameropts@temp@option@fonts@none
+    \beameropts@option@fontsfalse
+    \beameropts@option@scalingfalse
+  \else
+    \ifx\beameropts@temp@option@arg\beameropts@temp@option@fonts@basic
+      \beameropts@option@fontstrue
+      \beameropts@option@scalingfalse
+    \else
+      \ifx\beameropts@temp@option@arg\beameropts@temp@option@fonts@scaled
+        \beameropts@option@fontstrue
+        \beameropts@option@scalingtrue
+      \else
+        \PackageError{beamerthemeweinelt}%
+          {fonts=#1 is not a valid option}%
+          {fonts={none|basic|scaled} are the only valid options}%
+      \fi
+    \fi
+  \fi
+}
+\ExecuteOptionsBeamer{fonts=scaled}
+\newif\ifbeameropts@option@gray
+\DeclareOptionBeamer{gray}{\beameropts@option@graytrue}
+\DeclareOptionBeamer{color}{\beameropts@option@grayfalse}
+\ExecuteOptionsBeamer{color}
+\ProcessOptionsBeamer
+% Keep math in the classic LaTeX serif style while using sans fonts for text.
+\usefonttheme[onlymath]{serif}
+\ifbeameropts@option@scaling
+  \RequirePackage{PTSansCaption}
+  \@ifpackageloaded{fontspec}{
+    \begingroup
+    \newfontfamily\beameropts@temp@fontname
+      [NFSSFamily=PTSansCaption-TLF]{PT Sans Caption}
+    \endgroup
+  }{}
+\fi
+\ifbeameropts@option@fonts
+  \RequirePackage{PTSans}
+  \RequirePackage{PTMono}
+  \@ifpackageloaded{fontspec}{
+    \begingroup
+    \newfontfamily\beameropts@temp@fontname
+      [NFSSFamily=PTSans-TLF]{PT Sans}
+    \endgroup
+    \begingroup
+    \newfontfamily\beameropts@temp@fontname
+      [NFSSFamily=PTMono-TLF]{PT Mono}
+    \endgroup
+  }{}
+\fi
+\newif\ifbeameropts@scaling@enabled
+\ifbeameropts@option@scaling
+  \def\beameropts@scaling@family@basic{PTSans-TLF}
+  \def\beameropts@scaling@family@caption{PTSansCaption-TLF}
+  \beameropts@scaling@enabledtrue
+  \def\beameropts@scaling@apply #1 (#2 -> #3){%
+    \expandafter\let\expandafter\beameropts@temp@fontsize
+      \csname #1\endcsname
+    \expandafter\let\csname beameropts@original@#1\endcsname
+      \beameropts@temp@fontsize
+    \expandafter\def\csname #1\endcsname{%
+      \ifbeameropts@scaling@enabled
+        \expandafter\ifx\csname beameropts@scaling@family@#2\endcsname
+          \sfbasic\expandafter\let\expandafter\sfdefault
+          \csname beameropts@scaling@family@#3\endcsname
+        \fi
+        \expandafter\ifx\csname beameropts@scaling@family@#2\endcsname
+          \f@family\expandafter\fontfamily
+          \csname beameropts@scaling@family@#3\endcsname\selectfont
+        \fi
+      \fi
+      \csname beameropts@original@#1\endcsname}}
+  \beameropts@scaling@apply Huge         (caption -> basic)
+  \beameropts@scaling@apply huge         (caption -> basic)
+  \beameropts@scaling@apply LARGE        (caption -> basic)
+  \beameropts@scaling@apply Large        (caption -> basic)
+  \beameropts@scaling@apply large        (caption -> basic)
+  \beameropts@scaling@apply normalsize   (caption -> basic)
+  \beameropts@scaling@apply small        (caption -> basic)
+  \beameropts@scaling@apply footnotesize (basic -> caption)
+  \beameropts@scaling@apply scriptsize   (basic -> caption)
+  \beameropts@scaling@apply tiny         (basic -> caption)
+\fi
+\def\beameropts@option@locale@logo {\beameropts@option@locale}
+\def\beameropts@option@locale@label{\beameropts@option@locale}
+\def\beameropts@pathname@base{beameropts/}
+\def\beameropts@pathname@logo {\beameropts@pathname@base logo/}
+\def\beameropts@pathname@label{\beameropts@pathname@base label/}
+\def\beameropts@filename@logo{%
+  \beameropts@pathname@logo beameropts-\beameropts@option@workplace-%
+    \beameropts@option@locale@logo
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\beameropts@filename@logo@fallback{%
+  \beameropts@pathname@logo beameropts-\beameropts@option@workplace-english%
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\beameropts@filename@logo@lastresort{%
+  \beameropts@pathname@logo beameropts-mu-english%
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\beameropts@filename@label{%
+  \beameropts@pathname@label beameropts-\beameropts@option@workplace-%
+    \beameropts@option@locale@label
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\beameropts@filename@label@fallback{%
+  \beameropts@pathname@label beameropts-\beameropts@option@workplace-english%
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\beameropts@filename@label@lastresort{%
+  \beameropts@pathname@label beameropts-mu-%
+    \beameropts@option@locale@label
+    \ifbeameropts@option@gray\else
+      -color%
+    \fi}
+\def\weinelt@filename@logo{_images/uibk_logo_4c_cmyk}
+\newcount\beameropts@temp@recursion
+\newcommand*\beameropts@subroutine@includegraphics[4][]{%
+  \begingroup
+  \beameropts@temp@recursion=0
+  \patchcmd{\Gin@ii}{\Gin@esetsize}{%
+    \renewcommand{\@latex@error}[2]{%
+      \ifnum\beameropts@temp@recursion<2
+        \advance\beameropts@temp@recursion by 1
+        \ifnum\beameropts@temp@recursion=1
+          \includegraphics[#1]{#3}
+        \else
+          \if\empty#4\empty
+            \PackageError{beamerthemeweinelt}%
+              {none of the following graphics files was found: #2, #3}%
+              {check that the beameropts package has been correctly
+               installed\MessageBreak and that you specified an existing
+               workplace}%
+          \else
+            \includegraphics[#1]{#4}
+          \fi
+        \fi
+      \else
+        \PackageError{beamerthemeweinelt}%
+          {none of the following graphics files was found: #2, #3, #4}%
+          {check that the beameropts package has been correctly
+           installed\MessageBreak and that you specified an existing
+           workplace}%
+      \fi}%
+    \Gin@esetsize}{}{%
+      \PackageError{beamerthemeweinelt}%
+        {unable to patch the includegraphics command}%
+        {contact the maintainer of the package}}%
+  \includegraphics[#1]{#2}%
+  \endgroup}
+\def\beameropts@pathname@patch{\beameropts@pathname@base patch/}
+\def\beameropts@filename@patch{%
+  \beameropts@pathname@patch beameropts-\beameropts@option@workplace}
+\newlength\beameropts@length@margin
+\beameropts@length@margin=0.7cm
+\newlength\beameropts@length@footlinebottompadding
+\beameropts@length@footlinebottompadding=.163cm
+\newlength\beameropts@length@footlineheight
+\beameropts@length@footlineheight=.4cm
+\newlength\beameropts@length@logoheight
+\beameropts@length@logoheight=1.4cm
+%%%% Official corporate design UIBK colors
+\definecolor{uibkblue}{cmyk}{1,0.6,0,0.65}%
+\definecolor{uibkbluel}{rgb}{0.89,0.94,1.00}%
+
+\definecolor{uibkorange}{cmyk}{0,.5,1,0}%
+\definecolor{uibkorangel}{rgb}{1.00,0.90,0.76}%
+
+\definecolor{uibkgray}{cmyk}{0,0,0,0.9}%
+\definecolor{uibkgraym}{cmyk}{0,0,0,0.6}%
+\definecolor{uibkgrayl}{cmyk}{0,0,0,0.2}%
+\definecolor{gray80}{cmyk}{0,0,0,.8}%
+
+\ifbeameropts@option@gray
+  \definecolor{uibklabel}{RGB}{255,255,255}
+\else
+  \colorlet{uibklabel}{uibkblue}
+\fi
+\useoutertheme{infolines}
+\setbeamersize{%
+  text margin left=\beameropts@length@margin,
+  text margin right=\beameropts@length@margin}
+\setbeamertemplate{frametitle}{%
+  \vtop{{%
+      \usebeamerfont{frametitle}{\insertframetitle}%
+      \ifx\insertframesubtitle\@empty\else\\
+        \usebeamerfont{framesubtitle}{\insertframesubtitle}
+      \fi}
+    \vfill}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \ifnum\value{framenumber}=1\relax
+  \else
+  \hskip\beameropts@length@margin
+  \usebeamercolor[fg]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \usebeamercolor[fg]{structure}%
+    \usebeamerfont{structure}\ \lower2pt\hbox{\Large$\cdot$}\
+  \usebeamercolor[fg]{title in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \usebeamercolor[fg]{structure}%
+    \usebeamerfont{structure}\ \lower2pt\hbox{\Large$\cdot$}\
+  \usebeamercolor[fg]{date in head/foot}%
+    \usebeamerfont{date in head/foot}\insertshortdate\hfill
+  \usebeamercolor[fg]{page number in head/foot}%
+    \usebeamerfont{author in head/foot}\insertframenumber
+  \hskip\beameropts@length@margin
+  \vrule width 0pt height \beameropts@length@footlineheight
+         depth \beameropts@length@footlinebottompadding
+  \fi}
+\setbeamertemplate{title page}{%
+  \vskip\beameropts@length@margin
+  \noindent\includegraphics[height=\beameropts@length@logoheight]{\weinelt@filename@logo}%
+  \vskip0pt plus 6filll
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}%
+  \vskip0pt plus 1filll
+
+  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}%
+  \vskip0pt plus 4filll
+
+  {\usebeamerfont{author} \insertauthor}%
+  \vskip0pt plus 1filll
+
+  {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute}%
+  \vskip0pt plus 1filll
+
+  {\usebeamerfont{date} \insertdate}%
+  \vskip\beameropts@length@margin}
+\setbeamertemplate{bibliography item}[text]
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\newcommand\makeoutro{%
+  \begingroup
+  \setbeamercolor{background canvas}{bg=uibklabel}
+  \begin{frame}[plain]
+  \vfill
+  \centering
+  \beameropts@subroutine@includegraphics%
+    [width=\textwidth]%
+    {\beameropts@filename@label}%
+    {\beameropts@filename@label@fallback}%
+    {\beameropts@filename@label@lastresort}%
+  \vfill
+  \end{frame}
+  \endgroup}
+\setbeamerfont{structure}{series=\mdseries}
+\setbeamercolor{structure}{fg=uibkblue}
+
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamercolor{alerted text}{fg=uibkorange}
+
+\setbeamerfont{title}{size=\huge,series=\bfseries}
+\setbeamercolor{title}{fg=uibkblue}
+\setbeamerfont{title in head/foot}{size=\tiny,series=\bfseries}
+\setbeamercolor{title in head/foot}{parent=structure}
+
+\setbeamerfont{subtitle}{size=\large,series=\mdseries}
+\setbeamercolor{subtitle}{fg=black}
+
+\setbeamerfont{author}{series=\bfseries,size=\small}
+\setbeamerfont{author in head/foot}{size=\tiny,series=\mdseries}
+\setbeamercolor{author in head/foot}{parent=structure}
+
+\setbeamerfont{page number}{series=\footnotesize}
+\setbeamerfont{page number in head/foot}{size=\tiny,series=\mdseries}
+\setbeamercolor{page number in head/foot}{parent=structure}
+
+\setbeamerfont{date}{size=\footnotesize}
+\setbeamerfont{date in head/foot}{size=\tiny,series=\mdseries}
+\setbeamercolor{date in head/foot}{parent=structure}
+
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamercolor{frametitle}{parent=title}
+
+\setbeamerfont{framesubtitle}{series=\bfseries,size=\large}
+\setbeamercolor{framesubtitle}{parent=subtitle}
+
+\setbeamerfont{section in head/foot}{series=\bfseries}
+
+\setbeamercolor{bibliography entry author}{%
+  use=normal text,fg=normal text.fg}
+\setbeamercolor{bibliography entry title}{%
+  use=normal text,fg=normal text.fg}
+\setbeamercolor{bibliography entry location}{%
+  use=normal text,fg=normal text.fg}
+\setbeamercolor{bibliography entry note}{%
+  use=normal text,fg=normal text.fg}
+
+\setbeamerfont{footnote}{size=\footnotesize}
+\setbeamercolor{footnote mark}{parent=structure}
+
+\setbeamerfont{section in head/foot}{parent=structure}
+\setbeamercolor{section in head/foot}{parent=structure}
+
+\setbeamerfont{subsection in head/foot}{parent=normal text}
+\setbeamercolor{subsection in head/foot}{parent=structure}
+
+\setbeamercolor{block title}{fg=white,bg=uibkblue}
+\setbeamercolor{block title example}{%
+  use=alerted text,fg=white,bg=uibkgray}
+\setbeamercolor{block title alerted}{%
+  use=alerted text,fg=white,bg=uibkorange}
+
+\setbeamercolor{block body}{%
+  parent=normal text,use=block title,
+  bg=block title.bg!10!bg}
+\setbeamercolor{block body example}{%
+  parent=normal text,bg=uibkgrayl}
+\setbeamercolor{block body alerted}{%
+  parent=normal text,use=block title alerted,
+  bg=block title alerted.bg!10!bg}
+
+\newcounter{slidercite}
+
+\newcommand{\weineltfootcite}[1]{%
+  \begingroup
+  \renewcommand{\thefootnote}{}%
+  \footnote{\scriptsize #1}%
+  \addtocounter{footnote}{-1}%
+  \endgroup}
+
+\newcommand{\slidercitefooter}[1]{%
+  \ifcsname citeauthor\endcsname
+    \begingroup
+    \AtNextCite{\defcounter{maxnames}{1}\defcounter{minnames}{1}}%
+    \citeauthor{#1} (\citeyear{#1}), \citefield{#1}{journaltitle}%
+    \endgroup
+  \else
+    #1%
+  \fi}
+
+\newcommand{\slidercitelabel}{[\arabic{slidercite}]}
+
+\newcommand{\sliderref}[1]{%
+  \stepcounter{slidercite}%
+  \slidercitelabel%
+  \weineltfootcite{\slidercitelabel\ \slidercitefooter{#1}}%
+}
+
+\newcommand{\slideruref}[1]{%
+  \stepcounter{slidercite}%
+  \textsuperscript{\arabic{slidercite}}%
+  \weineltfootcite{\slidercitelabel\ \slidercitefooter{#1}}%
+}
+
+\IfFileExists{\beameropts@filename@patch.sty}{%
+  \RequirePackage{\beameropts@filename@patch}}{}
+\mode
+  <all>
+\endinput

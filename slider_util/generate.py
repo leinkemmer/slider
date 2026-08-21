@@ -59,6 +59,10 @@ def indent(str):
 
 r_bold = [ re.compile(r'(.*?)\*{2}(.+?)\*{2}(?!\*)(.*)',re.DOTALL),
            r'\1\\textbf{\2}\3' ]
+r_bib_ref = [ re.compile(r'\\ref:([A-Za-z0-9_.:-]+)'),
+              r'\\sliderref{\1}' ]
+r_bib_uref = [ re.compile(r'\\uref:([A-Za-z0-9_.:-]+)'),
+               r'\\slideruref{\1}' ]
 
 def process(text,regex,repl):
     text_old = ''
@@ -68,7 +72,7 @@ def process(text,regex,repl):
     return text
 
 def format_text(text):
-    for regex,repl in [r_bold]:
+    for regex,repl in [r_bib_ref, r_bib_uref, r_bold]:
         text = process(text,regex,repl)
     return text
 
@@ -196,21 +200,6 @@ def parse_image(fs):
 
     return str
 
-r_ref = re.compile('^\\\\ref:(.*)')
-
-def parse_ref(fs):
-    lst = []
-    while not fs.eof():
-        line = fs.peek()
-        print('---- ',line)
-        m = r_ref.match(line)
-        if m:
-            fs.read()
-            lst.append(m.group(1))
-        else:
-            break
-    return '\\references{' + '\\newline\n'.join(lst) + '}'
-
 r_column = re.compile(r'(\\col)\[(.*?)\]|(\\endcol)')
 
 class ColumnState(Enum):
@@ -251,10 +240,6 @@ def parse_block(fs):
         # image
         elif r_image_opt.match(line):
             str += indent(parse_image(fs))
-        # reference
-        elif r_ref.match(line):
-            str += format_text(indent(parse_ref(fs)))
-            is_ref = True
         # column layout
         elif r_column.match(line.strip()):
             _str,column_state = parse_column(fs, column_state)
@@ -303,21 +288,22 @@ def prepare_jointwork(s):
     else:
         return '\\\\\n\\vspace{{0.5cm}}{0}'.format(s)
 
-metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':'', 'jointwork':'', 'preamble':'', 'aspect':'169'}
+metadata = {'title':'Unspecified title', 'author':'', 'institution':'', 'workshop':'', 'jointwork':'', 'preamble':'', 'aspect':'169', 'style':'einkemmer'}
 
-r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:|preamble:|aspect:)\s(.*)')
+r_meta  = re.compile(r'^(title:|author:|institution:|workshop:|jointwork:|preamble:|aspect:|style:)\s(.*)')
 r_slide = re.compile('##\s*(.*)')
 r_section = re.compile('#\s*(.*)')
 
 section_slide="""\\begin{{frame}}
 \\Large
-\\color{{darkred}}
+\\usebeamercolor[fg]{{structure}}
 {}
 \\vskip-8pt
 \\noindent\\makebox[\\linewidth]{{\\rule{{\\textwidth}}{{1pt}}}}
 \end{{frame}}"""
 
-def run(fn_input, fn_output, graphic_path=''):
+def run(fn_input, fn_output, graphic_path='', bib_source=None):
+    meta = metadata.copy()
     fs = IStream(fn_input)
     with open(fn_output, 'w') as fs_out:
         # look for metadata at the beginning of the file
@@ -329,8 +315,8 @@ def run(fn_input, fn_output, graphic_path=''):
             if m_meta:
                 fs.read()
                 key = m_meta.group(1)[0:-1]
-                if key in metadata.keys():
-                    metadata[key] = m_meta.group(2)
+                if key in meta.keys():
+                    meta[key] = m_meta.group(2)
                     print('added header entry: ', m_meta.group(1))
                 else:
                     print('WARNING unknown header key: ', m_meta.group(1))
@@ -347,13 +333,30 @@ def run(fn_input, fn_output, graphic_path=''):
             template_file = 'template.tex'
         else:
             template_file = os.path.join(os.path.dirname(os.path.realpath(__file__)),'template.tex')
-        header = open(template_file).read().format(metadata["title"], metadata["author"], metadata["institution"], metadata["workshop"], prepare_jointwork(metadata["jointwork"]))
+        header = open(template_file).read().format(meta["title"], meta["author"], meta["institution"], meta["workshop"], prepare_jointwork(meta["jointwork"]))
+        bib_file = '' if bib_source is None else str(bib_source).strip()
+        if bib_file == '':
+            header = header.replace('____BIB_SETUP____', '')
+        else:
+            bib_file = os.path.basename(bib_file)
+            if not bib_file.lower().endswith('.bib'):
+                bib_file += '.bib'
+            bib_setup = (
+                '\\usepackage[backend=biber,style=numeric,sorting=none,maxcitenames=1,mincitenames=1,hyperref=false]{biblatex}\n'
+                '\\addbibresource{' + bib_file + '}'
+            )
+            header = header.replace('____BIB_SETUP____', bib_setup)
         if graphic_path == '':
             header = header.replace('____GRAPHICPATH____', '')
         else:
-            header = header.replace('____GRAPHICPATH____', '\\graphicspath{{' + graphic_path + '/}}')
-        header = header.replace('____PREAMBLE____', metadata["preamble"])
-        header = header.replace('____ASPECTRATIO____', metadata["aspect"])
+            # Preserve any graphics paths declared by a selected theme and append the source directory path for slide-local assets.
+            header = header.replace(
+                '____GRAPHICPATH____',
+                '\\makeatletter\\@ifundefined{Ginput@path}{\\graphicspath{{' + graphic_path + '/}}}{\\g@addto@macro\\Ginput@path{{' + graphic_path + '/}}}\\makeatother'
+            )
+        header = header.replace('____PREAMBLE____', meta["preamble"])
+        header = header.replace('____ASPECTRATIO____', meta["aspect"])
+        header = header.replace('____STYLE____', meta["style"].strip())
         fs_out.write(header)
 
         # process the slides
@@ -377,10 +380,11 @@ def run(fn_input, fn_output, graphic_path=''):
 
 
 
-if len(sys.argv) != 2:
-    print('ERROR: exactly one argument (the input file) is allowed')
-    sys.exit(1)
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        print('ERROR: exactly one argument (the input file) is allowed')
+        sys.exit(1)
 
-fn_input = sys.argv[1]
-fn_output = replace_file_ext(fn_input, 'tex')
-run(fn_input, fn_output)
+    fn_input = sys.argv[1]
+    fn_output = replace_file_ext(fn_input, 'tex')
+    run(fn_input, fn_output)

@@ -1,2 +1,2 @@
-include slider_util/beamerthemeeinkemmer.sty
 include slider_util/template.tex
+recursive-include slider_util/styles *

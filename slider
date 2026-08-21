@@ -1,15 +1,15 @@
 #!/usr/bin/env python
 
 import tempfile
-from os.path import abspath, join, isfile, dirname, basename
+from os.path import abspath, join, isfile, dirname, basename, splitext
 from os import system, getcwd
 import sys
-from shutil import copy
+from shutil import copy, copytree
 from slider_util.generate import run, replace_file_ext
 import slider_util
 
-if len(sys.argv) != 2:
-    print('ERROR: exactly one argument (the input file) is allowed')
+if len(sys.argv) not in [2, 3]:
+    print('ERROR: expected one markdown argument and optional second bibliography argument')
     sys.exit(1)
 
 fn = sys.argv[1]
@@ -17,19 +17,59 @@ if not isfile(fn):
     print('ERROR: the file specified does not exist/is not a file')
     sys.exit(1)
 
+bib_source = None
+if len(sys.argv) == 3:
+    bib_source = sys.argv[2]
+    if not bib_source.lower().endswith('.bib'):
+        print('ERROR: bibliography argument must be a .bib file (for example: references.bib)')
+        sys.exit(1)
+    bib_source = abspath(bib_source)
+
+if bib_source is not None and not isfile(bib_source):
+    print('ERROR: bibliography file does not exist: ' + bib_source)
+    sys.exit(1)
+
 template_path = dirname(abspath(slider_util.__file__))
 temp_path = tempfile.mkdtemp()
 print('script is run in ',temp_path)
 
-copy(join(template_path,'beamerthemeeinkemmer.sty'), temp_path)
-copy(join(template_path,'beamerthemeeinkemmer.sty'), temp_path)
+styles_path = join(template_path, 'styles')
+copytree(styles_path, temp_path, dirs_exist_ok=True)
 copy(fn, temp_path)
+bib_resource = None
+if bib_source is not None:
+    bib_resource = basename(bib_source)
+    copy(bib_source, temp_path)
 
 fn_input  = join(temp_path, basename(fn))
 fn_output = replace_file_ext(fn_input, 'tex')
-run(fn_input, fn_output, getcwd())
+run(fn_input, fn_output, getcwd(), bib_resource)
 copy(fn_output, getcwd())
 
-system('cd {0}; pdflatex --shell-escape --enable-pipes {1}'.format(temp_path, fn_output))
-copy(replace_file_ext(fn_output,'pdf'), getcwd())
+tex_name = basename(fn_output)
+tex_base = splitext(tex_name)[0]
+
+exit_code = system('cd "{0}"; pdflatex --shell-escape -interaction=nonstopmode -halt-on-error "{1}"'.format(temp_path, tex_name))
+if exit_code != 0:
+    print('ERROR: pdflatex failed to compile the generated .tex file')
+    sys.exit(1)
+
+if bib_source is not None:
+    exit_code = system('cd "{0}"; biber "{1}"'.format(temp_path, tex_base))
+    if exit_code != 0:
+        print('ERROR: biber failed to process the bibliography database')
+        sys.exit(1)
+
+    # Re-run pdflatex to resolve bibliography/citation references.
+    for _ in range(2):
+        exit_code = system('cd "{0}"; pdflatex --shell-escape -interaction=nonstopmode -halt-on-error "{1}"'.format(temp_path, tex_name))
+        if exit_code != 0:
+            print('ERROR: pdflatex failed while finalizing bibliography references')
+            sys.exit(1)
+
+fn_pdf = replace_file_ext(fn_output,'pdf')
+if not isfile(fn_pdf):
+    print('ERROR: pdflatex did not produce a PDF output file')
+    sys.exit(1)
+copy(fn_pdf, getcwd())
 

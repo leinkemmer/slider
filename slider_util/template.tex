@@ -1,9 +1,19 @@
 \documentclass[aspectratio=____ASPECTRATIO____]{{beamer}}
-\usetheme{{einkemmer}}
+\usetheme{{____STYLE____}}
+\makeatletter
+\@ifpackageloaded{{minted}}{{}}{{\usepackage{{minted}}}}
+\@ifpackageloaded{{tikz}}{{}}{{\usepackage{{tikz}}}}
+\makeatother
 
 ____PREAMBLE____
+____BIB_SETUP____
 
 ____GRAPHICPATH____
+
+\providecommand{{\np}}{{\vspace{{0.5cm}}}}
+\providecommand{{\references}}[1]{{\small #1}}
+\providecommand{{\sliderref}}[1]{{[#1]}}
+\providecommand{{\slideruref}}[1]{{\textsuperscript{{#1}}}}
 
 \providecommand{{\tightlist}}{{%
 \setlength{{\itemsep}}{{0pt}}\setlength{{\parskip}}{{0pt}}}}
