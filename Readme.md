@@ -68,7 +68,7 @@ Different elements (text, images, ...) can be put side by side using the column 
 
 **Enumeration:**  All lines which start with \* form an enumeration (as in Markdown).
 
-**Images:** The command \!\[\]\(image.png\) inserts an image. Multiple images can be put side by side by using \!\[\]\(image1.png,image2.pdf,image3.pdf\). The width or the height of the image (as fraction of the total width/height) can be specified by using ![w=0.5](image.png) and ![h=0.3](image.png), respectively. A specific part of the image can be selected by specifying a file name of the form '\[left right lower upper\]test.pdf'. Coordinates start at the lower left and units of cm are used. Using \!\[box\]\(test.png\) a box is drawn around the image.
+**Images:** The command \!\[\]\(image.png\) inserts an image. Multiple images can be put side by side by using \!\[\]\(image1.png,image2.pdf,image3.pdf\). The width or the height of the image (as fraction of the total width/height) can be specified by using \!\[w=0.5\]\(image.png\) and \!\[h=0.3\]\(image.png\), respectively. A specific part of the image can be selected by specifying a file name of the form '\[left right lower upper\]test.pdf'. Coordinates start at the lower left and units of cm are used. Using \!\[box\]\(test.png\) a box is drawn around the image.
 
 **Code:** A line starting with \\\\code starts a code block that ends once a line starting with \\\\endcode is encountered.
 
@@ -77,6 +77,7 @@ Different elements (text, images, ...) can be put side by side using the column 
 **References:** A line starting with '\\ref: Some fancy reference' adds a reference block. Multiple references are put on separate lines.
 
 **Colors:** The LaTex commands \\re (red), \\bl (blue), \\gr (green), \\ora (orange), and \\vi (violet) are defined. They should correspond to colors that are legible even on bad projectors. 
+
 **Comments:** Lines starting with % are treated as comments.
 
 **Sections:** A line starting with a single # will generate a slide that starts the section.
